@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Landmark registration</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: #102e37;
+        background: #edf2ed;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 960px;
+        margin: clamp(16px, 5vw, 60px) auto;
+        padding: 0 clamp(15px, 4vw, 34px);
+      }
+      h1 {
+        font-size: clamp(2rem, 6vw, 3.6rem);
+        letter-spacing: -0.055em;
+        margin: 0 0 8px;
+        line-height: 1;
+      }
+      p {
+        margin: 0;
+        line-height: 1.5;
+      }
+      header p {
+        color: #405d63;
+        max-width: 68ch;
+      }
+      .tools,
+      .legend,
+      .controls,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px 22px;
+        flex-wrap: wrap;
+      }
+      .tools {
+        justify-content: space-between;
+        padding: 24px 0 14px;
+      }
+      .group {
+        display: flex;
+        gap: 3px;
+      }
+      button {
+        font: inherit;
+        border: 1px solid #a9b9b5;
+        color: inherit;
+        background: #f9fbf6;
+        border-radius: 6px;
+        padding: 7px 13px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        color: white;
+        background: #25584f;
+        border-color: #25584f;
+      }
+      input {
+        accent-color: #246451;
+        vertical-align: middle;
+      }
+      :focus-visible {
+        outline: 3px solid #a64b13;
+        outline-offset: 3px;
+      }
+      .plot {
+        background: #f9fbf5;
+        border: 1px solid #b6c5bf;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: clamp(235px, 42vw, 380px);
+      }
+      .legend {
+        border-top: 1px solid #d9e2d9;
+        padding: 10px 14px;
+        font-size: 0.86rem;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+      }
+      .moving {
+        background: #236e50;
+      }
+      .fixed {
+        border: 2px solid #33508c;
+      }
+      .held {
+        border: 2px solid #b33f17;
+        transform: rotate(45deg);
+        border-radius: 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 17px 0;
+      }
+      dl div {
+        padding: 8px 0 8px 12px;
+        border-left: 3px solid #b4c8bf;
+      }
+      dt {
+        font-size: 0.84rem;
+        color: #405a5d;
+      }
+      dd {
+        margin: 3px 0 0;
+        font:
+          600 clamp(1.15rem, 3.6vw, 1.8rem) ui-monospace,
+          monospace;
+        white-space: nowrap;
+      }
+      .controls {
+        font-size: 0.93rem;
+      }
+      output {
+        font:
+          600 0.95rem ui-monospace,
+          monospace;
+      }
+      footer {
+        margin-top: 22px;
+        font-size: 0.84rem;
+      }
+      a {
+        color: #235a64;
+        text-underline-offset: 3px;
+      }
+      @media (max-width: 510px) {
+        .tools {
+          align-items: flex-start;
+        }
+        .legend {
+          gap: 9px 15px;
+        }
+        dl {
+          gap: 5px;
+        }
+        dl div {
+          padding-left: 7px;
+        }
+        dt {
+          min-height: 2.2em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Landmark registration</h1>
+        <p>
+          Align five paired landmarks, then check two points withheld from the
+          fit. Each coordinate in this example is synthetic and measured in
+          millimetres.
+        </p>
+      </header>
+      <div class="tools">
+        <div class="group" role="group" aria-label="Projection">
+          <button type="button" data-view="xz" aria-pressed="true">
+            Front · XZ
+          </button>
+          <button type="button" data-view="xy" aria-pressed="false">
+            Top · XY
+          </button>
+        </div>
+        <label
+          ><input type="checkbox" id="apply" checked /> Apply fitted
+          transform</label
+        >
+      </div>
+      <section class="plot" aria-label="Synthetic coordinate comparison">
+        <canvas
+          id="plot"
+          role="img"
+          aria-label="Projected moving and reference geometry"
+        ></canvas>
+        <div class="legend">
+          <span><i class="swatch moving"></i>Moving</span
+          ><span><i class="swatch fixed"></i>Reference</span
+          ><span><i class="swatch held"></i>Reference holdout</span>
+        </div>
+      </section>
+      <dl aria-live="polite">
+        <div>
+          <dt>Fit RMS · 5 points</dt>
+          <dd id="training">—</dd>
+        </div>
+        <div>
+          <dt>Holdout RMS · 2 points</dt>
+          <dd id="held">—</dd>
+        </div>
+        <div>
+          <dt>Max holdout error</dt>
+          <dd id="maximum">—</dd>
+        </div>
+      </dl>
+      <div class="controls">
+        <label for="offset">Z offset on one reference holdout</label>
+        <input id="offset" type="range" min="0" max="3" step="0.1" value="1" />
+        <output for="offset" id="offset-value">1.0 mm</output>
+      </div>
+      <footer>
+        <a href="./pairs.json">Example coordinates</a
+        ><a href="https://github.com/sqa2022/mesh-landmark-fit"
+          >Source and Three.js integration</a
+        >
+      </footer>
+      <p id="error" role="alert"></p>
+    </main>
+    <script type="module" src="./viewer.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "paired-mesh-landmarks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test register.test.mjs" },
+  "devDependencies": { "ml-matrix": "6.12.1", "three": "0.180.0" }
+}
